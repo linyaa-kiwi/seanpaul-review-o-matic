@@ -100,15 +100,15 @@ class CommitRef(object):
     # Now that we have the URL, eat any whitespace again
     pattern += '\s*'
 
-    # The next run of non-whitespace characters could either be 'tag' or the
-    # remote branch. Make it optional in case they want to use the default
-    # remote branch
+    # The next run of non-whitespace characters could either be 'tag', 'branch',
+    # or the remote branch name. Make it optional in case they want to use the
+    # default remote branch.
     pattern += '({nws}*)?'.format(nws=non_ws)
 
     # Eat more whitespace, yum!
     pattern += '\s*'
 
-    # Finally, if this is a tag, parse the tag name
+    # Finally, if 'tag' or 'branch' appeared earlier, then parse the ref name.
     pattern += '({nws}*)?'.format(nws=non_ws)
 
     # Close the optional paren around remote/branch
@@ -129,7 +129,11 @@ class CommitRef(object):
     for s in m:
       if s[3] == 'tag' and s[4]:
         ret.append(CommitRef(sha=s[0], remote=s[2], tag=s[4]))
+      elif s[3] == 'branch' and s[4]:
+        ret.append(CommitRef(sha=s[0], remote=s[2], branch=s[4]))
       else:
+        # If the cherry-pick does not explicitly specify the type of the ref
+        # name ('tag' or 'branch'), then assume the ref is a branch.
         ret.append(CommitRef(sha=s[0], remote=s[2], branch=s[3]))
 
     return ret
